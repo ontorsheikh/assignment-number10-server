@@ -114,11 +114,23 @@ async function run() {
       }
     });
 
-    // get my favorites reviews by email
+    // add my favorites review
     app.post("/newFavorite", async (req, res) => {
       try {
         const newFavorite = req.body;
         const result = await favoritesCollection.insertOne(newFavorite);
+        res.send(result);
+      } catch (error) {
+        console.log(error);
+      }
+    });
+
+    // delete favorite review by id
+    app.delete("/deleteFavorite/:id", async (req, res) => {
+      try {
+        const id = req.params.id;
+        const query = { _id: new ObjectId(id) };
+        const result = await favoritesCollection.deleteOne(query);
         res.send(result);
       } catch (error) {
         console.log(error);
