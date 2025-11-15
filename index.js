@@ -39,7 +39,7 @@ async function run() {
     // get the all review
     app.get("/allReviews", async (req, res) => {
       try {
-        const cursor = foodsCollection.find();
+        const cursor = foodsCollection.find().project({ reviewText: 0 });
         const result = await cursor.toArray();
         res.send(result);
       } catch (error) {
@@ -53,6 +53,22 @@ async function run() {
         const id = req.params.id;
         const query = { _id: new ObjectId(id) };
         const result = await foodsCollection.findOne(query);
+        res.send(result);
+      } catch (error) {
+        console.log(error);
+      }
+    });
+
+    // get the top reviews by ratings
+    app.get("/topReviews", async (req, res) => {
+      try {
+        const query = { ratings: -1 };
+        const cursor = foodsCollection
+          .find()
+          .sort(query)
+          .limit(6)
+          .project({ reviewText: 0 });
+        const result = await cursor.toArray();
         res.send(result);
       } catch (error) {
         console.log(error);
