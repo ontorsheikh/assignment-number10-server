@@ -25,10 +25,22 @@ async function run() {
     const foodsDB = client.db("foodsDB");
     const foodsCollection = foodsDB.collection("foodsCollection");
 
+    // new review
     app.post("/newReview", async (req, res) => {
       try {
         const newReview = req.body;
         const result = await foodsCollection.insertOne(newReview);
+        res.send(result);
+      } catch (error) {
+        console.log(error);
+      }
+    });
+
+    // get the all review
+    app.get("/allReviews", async (req, res) => {
+      try {
+        const cursor = foodsCollection.find();
+        const result = await cursor.toArray();
         res.send(result);
       } catch (error) {
         console.log(error);
