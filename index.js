@@ -125,6 +125,18 @@ async function run() {
       }
     });
 
+    // delete favorite review by review id and logged email
+    app.delete("/deleteFavoriteDetails", async (req, res) => {
+      try {
+        const { reviewId, loggedEmail } = req.query;
+        const query = { reviewId, loggedEmail };
+        const result = await favoritesCollection.deleteOne(query);
+        res.send(result);
+      } catch (error) {
+        console.log(error);
+      }
+    });
+
     // delete favorite review by id
     app.delete("/deleteFavorite/:id", async (req, res) => {
       try {
