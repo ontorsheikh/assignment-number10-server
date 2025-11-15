@@ -99,6 +99,21 @@ async function run() {
         console.log(error);
       }
     });
+
+    // update review by id
+    app.patch("/editReview/:id", async (req, res) => {
+      try {
+        const editedReview = req.body;
+        const id = req.params.id;
+        const query = { _id: new ObjectId(id) };
+        const result = await foodsCollection.updateOne(query, {
+          $set: editedReview,
+        });
+        res.send(result);
+      } catch (error) {
+        console.log(error);
+      }
+    });
   } finally {
     // await client.close();
   }
