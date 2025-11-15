@@ -24,6 +24,7 @@ async function run() {
     await client.connect();
     const foodsDB = client.db("foodsDB");
     const foodsCollection = foodsDB.collection("foodsCollection");
+    const favoritesCollection = foodsDB.collection("favoritesCollection");
 
     // new review
     app.post("/newReview", async (req, res) => {
@@ -82,6 +83,42 @@ async function run() {
         const query = { providerEmail: email };
         const cursor = foodsCollection.find(query).project({ reviewText: 0 });
         const result = await cursor.toArray();
+        res.send(result);
+      } catch (error) {
+        console.log(error);
+      }
+    });
+
+    // get my favorites reviews by email
+    app.get("/myFavorites", async (req, res) => {
+      try {
+        const email = req.query.email;
+        const query = { loggedEmail: email };
+        const cursor = favoritesCollection.find(query);
+        const result = await cursor.toArray();
+        res.send(result);
+      } catch (error) {
+        console.log(error);
+      }
+    });
+
+    // get one favorite reviews by email and id
+    app.get("/myFavorite", async (req, res) => {
+      try {
+        const { reviewId, loggedEmail } = req.query;
+        const query = { reviewId, loggedEmail };
+        const result = await favoritesCollection.findOne(query);
+        res.send(result);
+      } catch (error) {
+        console.log(error);
+      }
+    });
+
+    // get my favorites reviews by email
+    app.post("/newFavorite", async (req, res) => {
+      try {
+        const newFavorite = req.body;
+        const result = await favoritesCollection.insertOne(newFavorite);
         res.send(result);
       } catch (error) {
         console.log(error);
