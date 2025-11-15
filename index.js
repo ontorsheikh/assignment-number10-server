@@ -48,6 +48,19 @@ async function run() {
       }
     });
 
+    // get the all review by searching
+    app.get("/search", async (req, res) => {
+      try {
+        const { search } = req.query;
+        const query = { foodName: { $regex: search, $options: "i" } };
+        const cursor = foodsCollection.find(query).project({ reviewText: 0 });
+        const result = await cursor.toArray();
+        res.send(result);
+      } catch (error) {
+        console.log(error);
+      }
+    });
+
     // get the review by id
     app.get("/review/:id", async (req, res) => {
       try {
