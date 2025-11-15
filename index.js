@@ -74,6 +74,19 @@ async function run() {
         console.log(error);
       }
     });
+
+    // get my reviews by email
+    app.get("/myReviews", async (req, res) => {
+      try {
+        const email = req.query.email;
+        const query = { providerEmail: email };
+        const cursor = foodsCollection.find(query).project({ reviewText: 0 });
+        const result = await cursor.toArray();
+        res.send(result);
+      } catch (error) {
+        console.log(error);
+      }
+    });
   } finally {
     // await client.close();
   }
