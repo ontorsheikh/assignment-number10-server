@@ -10,7 +10,10 @@ app.use(express.json());
 app.use(cors());
 
 var admin = require("firebase-admin");
-var serviceAccount = require("./assignment-number10-firebase-adminsdk.json");
+const decoded = Buffer.from(process.env.FB_SERVICE_KEY, "base64").toString(
+  "utf8"
+);
+const serviceAccount = JSON.parse(decoded);
 admin.initializeApp({
   credential: admin.credential.cert(serviceAccount),
 });
@@ -42,7 +45,7 @@ const client = new MongoClient(uri, {
 
 async function run() {
   try {
-    await client.connect();
+    // await client.connect();
     const foodsDB = client.db("foodsDB");
     const foodsCollection = foodsDB.collection("foodsCollection");
     const favoritesCollection = foodsDB.collection("favoritesCollection");
