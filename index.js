@@ -9,6 +9,27 @@ const port = process.env.PORT || 3000;
 app.use(express.json());
 app.use(cors());
 
+var admin = require("firebase-admin");
+var serviceAccount = require("./assignment-number10-firebase-adminsdk.json");
+admin.initializeApp({
+  credential: admin.credential.cert(serviceAccount),
+});
+
+const verifyFirebaseToken = async (req, res, next) => {
+  const token = req.headers.authorization;
+  if (!token) {
+    return res.status(401).send({ message: "Unauthorize access!" });
+  }
+
+  try {
+    const userInfo = await admin.auth().verifyIdToken(token);
+    req.userEmail = userInfo.email;
+    next();
+  } catch {
+    return res.status(401).send({ message: "Unauthorize access!" });
+  }
+};
+
 const uri = `${process.env.DB_URI}`;
 
 const client = new MongoClient(uri, {
@@ -31,17 +52,6 @@ async function run() {
       try {
         const newReview = req.body;
         const result = await foodsCollection.insertOne(newReview);
-        res.send(result);
-      } catch (error) {
-        console.log(error);
-      }
-    });
-
-    // get the all review
-    app.get("/allReviews", async (req, res) => {
-      try {
-        const cursor = foodsCollection.find().project({ reviewText: 0 });
-        const result = await cursor.toArray();
         res.send(result);
       } catch (error) {
         console.log(error);
@@ -90,9 +100,12 @@ async function run() {
     });
 
     // get my reviews by email
-    app.get("/myReviews", async (req, res) => {
+    app.get("/myReviews", verifyFirebaseToken, async (req, res) => {
       try {
         const email = req.query.email;
+        if (email !== req.userEmail) {
+          return res.status(403).send({ message: "Forbidden access!" });
+        }
         const query = { providerEmail: email };
         const cursor = foodsCollection.find(query).project({ reviewText: 0 });
         const result = await cursor.toArray();
@@ -103,9 +116,12 @@ async function run() {
     });
 
     // get my favorites reviews by email
-    app.get("/myFavorites", async (req, res) => {
+    app.get("/myFavorites", verifyFirebaseToken, async (req, res) => {
       try {
         const email = req.query.email;
+        if (email !== req.userEmail) {
+          return res.status(403).send({ message: "Forbidden access!" });
+        }
         const query = { loggedEmail: email };
         const cursor = favoritesCollection.find(query);
         const result = await cursor.toArray();
@@ -116,9 +132,12 @@ async function run() {
     });
 
     // get one favorite reviews by email and id
-    app.get("/myFavorite", async (req, res) => {
+    app.get("/myFavorite", verifyFirebaseToken, async (req, res) => {
       try {
         const { reviewId, loggedEmail } = req.query;
+        if (loggedEmail !== req.userEmail) {
+          return res.status(403).send({ message: "Forbidden access!" });
+        }
         const query = { reviewId, loggedEmail };
         const result = await favoritesCollection.findOne(query);
         res.send(result);
@@ -139,20 +158,31 @@ async function run() {
     });
 
     // delete favorite review by review id and logged email
-    app.delete("/deleteFavoriteDetails", async (req, res) => {
-      try {
-        const { reviewId, loggedEmail } = req.query;
-        const query = { reviewId, loggedEmail };
-        const result = await favoritesCollection.deleteOne(query);
-        res.send(result);
-      } catch (error) {
-        console.log(error);
+    app.delete(
+      "/deleteFavoriteDetails",
+      verifyFirebaseToken,
+      async (req, res) => {
+        try {
+          const { reviewId, loggedEmail } = req.query;
+          if (loggedEmail !== req.userEmail) {
+            return res.status(403).send({ message: "Forbidden access!" });
+          }
+          const query = { reviewId, loggedEmail };
+          const result = await favoritesCollection.deleteOne(query);
+          res.send(result);
+        } catch (error) {
+          console.log(error);
+        }
       }
-    });
+    );
 
     // delete favorite review by id
-    app.delete("/deleteFavorite/:id", async (req, res) => {
+    app.delete("/deleteFavorite/:id", verifyFirebaseToken, async (req, res) => {
       try {
+        const { email } = req.query;
+        if (email !== req.userEmail) {
+          return res.status(403).send({ message: "Forbidden access!" });
+        }
         const id = req.params.id;
         const query = { _id: new ObjectId(id) };
         const result = await favoritesCollection.deleteOne(query);
@@ -163,8 +193,12 @@ async function run() {
     });
 
     // delete review by id
-    app.delete("/deleteReview/:id", async (req, res) => {
+    app.delete("/deleteReview/:id", verifyFirebaseToken, async (req, res) => {
       try {
+        const { email } = req.query;
+        if (email !== req.userEmail) {
+          return res.status(403).send({ message: "Forbidden access!" });
+        }
         const id = req.params.id;
         const query = { _id: new ObjectId(id) };
         const result = await foodsCollection.deleteOne(query);
@@ -175,8 +209,12 @@ async function run() {
     });
 
     // update review by id
-    app.patch("/editReview/:id", async (req, res) => {
+    app.patch("/editReview/:id", verifyFirebaseToken, async (req, res) => {
       try {
+        const { email } = req.query;
+        if (email !== req.userEmail) {
+          return res.status(403).send({ message: "Forbidden access!" });
+        }
         const editedReview = req.body;
         const id = req.params.id;
         const query = { _id: new ObjectId(id) };
